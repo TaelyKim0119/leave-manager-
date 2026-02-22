@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="연차관리 시스템 - 연차 신청 및 승인">
+    <title>연차관리 시스템</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #4A90D9 0%, #667eea 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4A90D9 0%, #667eea 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .header .icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 30px 25px;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            outline: none;
+            border-color: #4A90D9;
+        }
+
+        .input-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4A90D9 0%, #667eea 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(74, 144, 217, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            margin-top: 10px;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-small {
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            width: auto;
+        }
+
+        /* 모드 선택 */
+        .mode-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 25px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .mode-btn:hover {
+            border-color: #4A90D9;
+            background: #f8faff;
+        }
+
+        .mode-btn .icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .mode-btn .text {
+            font-weight: 600;
+            color: #333;
+            font-size: 1rem;
+        }
+
+        /* 연차 카드 */
+        .leave-card {
+            background: linear-gradient(135deg, #4A90D9 0%, #667eea 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(74, 144, 217, 0.3);
+        }
+
+        .leave-card .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .leave-card .days {
+            font-size: 3rem;
+            font-weight: 700;
+        }
+
+        .leave-card .days span {
+            font-size: 1.2rem;
+            font-weight: 400;
+        }
+
+        .leave-card .info {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+            font-size: 0.95rem;
+        }
+
+        /* 신청 목록 */
+        .request-list {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .request-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+
+        .request-item .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .request-item .request-name {
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .request-item .request-dept {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .request-item .request-date {
+            font-size: 0.95rem;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .request-item .request-reason {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .request-item .request-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .request-item .request-actions button {
+            flex: 1;
+        }
+
+        /* 상태 뱃지 */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-badge.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* 내역 아이템 */
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item .info {
+            flex: 1;
+        }
+
+        .history-item .date {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .history-item .reason {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        /* 메시지 */
+        .message {
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .message.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .message.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        /* 빈 상태 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        /* 하단 네비게이션 */
+        .bottom-nav {
+            display: flex;
+            border-top: 1px solid #eee;
+        }
+
+        .nav-item {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+
+        .nav-item:hover {
+            background: #f5f5f5;
+        }
+
+        .nav-item .icon {
+            font-size: 1.3rem;
+            margin-bottom: 3px;
+        }
+
+        .nav-item .text {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .nav-item.active .text {
+            color: #4A90D9;
+            font-weight: 600;
+        }
+
+        /* 모달 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            width: 100%;
+            max-width: 380px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #999;
+        }
+
+        /* 날짜 선택 */
+        .date-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .date-row .input-group {
+            flex: 1;
+        }
+
+        /* 연차 타입 선택 */
+        .leave-type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .leave-type-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .leave-type-btn.active {
+            border-color: #4A90D9;
+            background: #f0f7ff;
+            color: #4A90D9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 메인 화면: 모드 선택 -->
+    <div id="screen-home" class="screen active">
+        <div class="header">
+            <div class="icon">📅</div>
+            <h1>연차관리</h1>
+            <p>연차 신청 및 승인 시스템</p>
+        </div>
+        <div class="content">
+            <div class="mode-selector">
+                <div class="mode-btn" onclick="showScreen('employee-login')">
+                    <div class="icon">👤</div>
+                    <div class="text">직원</div>
+                </div>
+                <div class="mode-btn" onclick="showScreen('manager-login')">
+                    <div class="icon">👔</div>
+                    <div class="text">관리자</div>
+                </div>
+            </div>
+            <p style="text-align:center; color:#999; font-size:0.9rem;">
+                직원은 연차를 신청하고<br>관리자는 승인/반려합니다
+            </p>
+        </div>
+    </div>
+
+    <!-- 직원 로그인 -->
+    <div id="screen-employee-login" class="screen">
+        <div class="header">
+            <div class="icon">👤</div>
+            <h1>직원 로그인</h1>
+            <p>소속과 이름을 입력하세요</p>
+        </div>
+        <div class="content">
+            <div id="employee-login-message"></div>
+            <div class="input-group">
+                <label>소속 부서</label>
+                <input type="text" id="employee-dept" placeholder="예: 개발팀">
+            </div>
+            <div class="input-group">
+                <label>이름</label>
+                <input type="text" id="employee-name" placeholder="예: 홍길동">
+            </div>
+            <button class="btn btn-primary" onclick="employeeLogin()">로그인</button>
+            <button class="btn btn-secondary" onclick="showScreen('home')">← 돌아가기</button>
+        </div>
+    </div>
+
+    <!-- 직원 대시보드 -->
+    <div id="screen-employee-dashboard" class="screen">
+        <div class="content" style="padding-top:20px;">
+            <div class="leave-card">
+                <div class="label">🌴 남은 연차</div>
+                <div class="days" id="remaining-leave">15<span>일</span></div>
+                <div class="info" id="employee-info">개발팀 홍길동</div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-bottom:20px;">
+                <div style="flex:1; background:#e3f2fd; border-radius:12px; padding:15px; text-align:center;">
+                    <div style="font-size:1.5rem; font-weight:700; color:#1976d2;" id="total-leave">15</div>
+                    <div style="font-size:0.8rem; color:#666;">총 연차</div>
+                </div>
+                <div style="flex:1; background:#fff3e0; border-radius:12px; padding:15px; text-align:center;">
+                    <div style="font-size:1.5rem; font-weight:700; color:#f57c00;" id="used-leave">0</div>
+                    <div style="font-size:0.8rem; color:#666;">사용</div>
+                </div>
+                <div style="flex:1; background:#e8f5e9; border-radius:12px; padding:15px; text-align:center;">
+                    <div style="font-size:1.5rem; font-weight:700; color:#388e3c;" id="pending-leave">0</div>
+                    <div style="font-size:0.8rem; color:#666;">대기중</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="showModal('request-leave')">📝 연차 신청하기</button>
+
+            <h4 style="margin:25px 0 15px; color:#333;">📋 내 신청 내역</h4>
+            <div class="request-list" id="my-requests">
+                <!-- 신청 내역 -->
+            </div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item active">
+                <div class="icon">🏠</div>
+                <div class="text">홈</div>
+            </button>
+            <button class="nav-item" onclick="employeeLogout()">
+                <div class="icon">🚪</div>
+                <div class="text">로그아웃</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- 관리자 로그인 -->
+    <div id="screen-manager-login" class="screen">
+        <div class="header">
+            <div class="icon">👔</div>
+            <h1>관리자 로그인</h1>
+            <p>비밀번호를 입력하세요</p>
+        </div>
+        <div class="content">
+            <div id="manager-login-message"></div>
+            <div class="input-group">
+                <label>비밀번호</label>
+                <input type="password" id="manager-password" placeholder="비밀번호">
+            </div>
+            <button class="btn btn-primary" onclick="managerLogin()">로그인</button>
+            <button class="btn btn-secondary" onclick="showScreen('home')">← 돌아가기</button>
+        </div>
+    </div>
+
+    <!-- 관리자 대시보드 -->
+    <div id="screen-manager-dashboard" class="screen">
+        <div class="content" style="padding-top:20px;">
+            <h2 style="margin-bottom:20px; color:#333;">👔 연차 승인 관리</h2>
+
+            <div style="display:flex; gap:10px; margin-bottom:20px;">
+                <div style="flex:1; background:#fff3e0; border-radius:12px; padding:15px; text-align:center;">
+                    <div style="font-size:1.8rem; font-weight:700; color:#f57c00;" id="pending-count">0</div>
+                    <div style="font-size:0.85rem; color:#666;">대기중</div>
+                </div>
+                <div style="flex:1; background:#e8f5e9; border-radius:12px; padding:15px; text-align:center;">
+                    <div style="font-size:1.8rem; font-weight:700; color:#388e3c;" id="approved-count">0</div>
+                    <div style="font-size:0.85rem; color:#666;">승인</div>
+                </div>
+                <div style="flex:1; background:#ffebee; border-radius:12px; padding:15px; text-align:center;">
+                    <div style="font-size:1.8rem; font-weight:700; color:#d32f2f;" id="rejected-count">0</div>
+                    <div style="font-size:0.85rem; color:#666;">반려</div>
+                </div>
+            </div>
+
+            <h4 style="margin-bottom:15px; color:#666;">📋 신청 목록</h4>
+            <div class="request-list" id="all-requests">
+                <!-- 전체 신청 목록 -->
+            </div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item active">
+                <div class="icon">📋</div>
+                <div class="text">신청목록</div>
+            </button>
+            <button class="nav-item" onclick="showModal('employee-list')">
+                <div class="icon">👥</div>
+                <div class="text">직원관리</div>
+            </button>
+            <button class="nav-item" onclick="managerLogout()">
+                <div class="icon">🚪</div>
+                <div class="text">로그아웃</div>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 연차 신청 모달 -->
+<div id="modal-request-leave" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>📝 연차 신청</h3>
+            <button class="modal-close" onclick="hideModal('request-leave')">&times;</button>
+        </div>
+
+        <div class="leave-type-selector">
+            <div class="leave-type-btn active" onclick="selectLeaveType('full', this)">연차 (1일)</div>
+            <div class="leave-type-btn" onclick="selectLeaveType('half', this)">반차 (0.5일)</div>
+        </div>
+
+        <div class="date-row">
+            <div class="input-group">
+                <label>시작일</label>
+                <input type="date" id="leave-start-date">
+            </div>
+            <div class="input-group" id="end-date-group">
+                <label>종료일</label>
+                <input type="date" id="leave-end-date">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>사유</label>
+            <textarea id="leave-reason" placeholder="연차 사용 사유를 입력하세요"></textarea>
+        </div>
+
+        <button class="btn btn-primary" onclick="submitLeaveRequest()">신청하기</button>
+    </div>
+</div>
+
+<!-- 직원 관리 모달 -->
+<div id="modal-employee-list" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>👥 직원 연차 현황</h3>
+            <button class="modal-close" onclick="hideModal('employee-list')">&times;</button>
+        </div>
+        <div class="request-list" id="employee-leave-list">
+            <!-- 직원 목록 -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // 데이터
+    let employees = [
+        { id: '1', dept: '개발팀', name: '홍길동(테스트)', totalLeave: 15, usedLeave: 3 },
+        { id: '2', dept: '디자인팀', name: '김영희(테스트)', totalLeave: 15, usedLeave: 5 },
+        { id: '3', dept: '기획팀', name: '이철수(테스트)', totalLeave: 15, usedLeave: 0 },
+    ];
+
+    let leaveRequests = [
+        { id: '1', employeeId: '1', dept: '개발팀', name: '홍길동(테스트)', type: 'full', startDate: '2026-02-25', endDate: '2026-02-26', days: 2, reason: '개인 사유', status: 'pending' },
+        { id: '2', employeeId: '2', dept: '디자인팀', name: '김영희(테스트)', type: 'half', startDate: '2026-02-28', endDate: '2026-02-28', days: 0.5, reason: '병원 방문', status: 'approved' },
+    ];
+
+    let currentEmployee = null;
+    let selectedLeaveType = 'full';
+    const MANAGER_PASSWORD = '1234';
+
+    // 화면 전환
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-' + screenId).classList.add('active');
+
+        if (screenId === 'employee-dashboard') {
+            loadEmployeeDashboard();
+        } else if (screenId === 'manager-dashboard') {
+            loadManagerDashboard();
+        }
+    }
+
+    // 직원 로그인
+    function employeeLogin() {
+        const dept = document.getElementById('employee-dept').value.trim();
+        const name = document.getElementById('employee-name').value.trim();
+        const msgDiv = document.getElementById('employee-login-message');
+
+        if (!dept || !name) {
+            msgDiv.innerHTML = '<div class="message error">소속과 이름을 입력하세요</div>';
+            return;
+        }
+
+        // 기존 직원 찾기 또는 새로 생성
+        let employee = employees.find(e => e.dept === dept && e.name === name);
+
+        if (!employee) {
+            employee = {
+                id: Date.now().toString(),
+                dept: dept,
+                name: name,
+                totalLeave: 15,
+                usedLeave: 0
+            };
+            employees.push(employee);
+        }
+
+        currentEmployee = employee;
+        showScreen('employee-dashboard');
+    }
+
+    // 직원 대시보드 로드
+    function loadEmployeeDashboard() {
+        const remaining = currentEmployee.totalLeave - currentEmployee.usedLeave;
+        const pendingRequests = leaveRequests.filter(r =>
+            r.employeeId === currentEmployee.id && r.status === 'pending'
+        );
+        const pendingDays = pendingRequests.reduce((sum, r) => sum + r.days, 0);
+
+        document.getElementById('remaining-leave').innerHTML = `${remaining}<span>일</span>`;
+        document.getElementById('employee-info').textContent = `${currentEmployee.dept} ${currentEmployee.name}`;
+        document.getElementById('total-leave').textContent = currentEmployee.totalLeave;
+        document.getElementById('used-leave').textContent = currentEmployee.usedLeave;
+        document.getElementById('pending-leave').textContent = pendingDays;
+
+        loadMyRequests();
+    }
+
+    // 내 신청 내역 로드
+    function loadMyRequests() {
+        const listDiv = document.getElementById('my-requests');
+        const myRequests = leaveRequests.filter(r => r.employeeId === currentEmployee.id);
+
+        if (myRequests.length === 0) {
+            listDiv.innerHTML = '<div class="empty-state"><div class="icon">📝</div>신청 내역이 없습니다</div>';
+            return;
+        }
+
+        listDiv.innerHTML = myRequests.map(r => {
+            const statusClass = r.status;
+            const statusText = r.status === 'pending' ? '대기중' :
+                              r.status === 'approved' ? '승인' : '반려';
+            const dateText = r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`;
+
+            return `
+                <div class="request-item">
+                    <div class="request-header">
+                        <span class="request-date">${dateText} (${r.days}일)</span>
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="request-reason">${r.reason}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 직원 로그아웃
+    function employeeLogout() {
+        currentEmployee = null;
+        document.getElementById('employee-dept').value = '';
+        document.getElementById('employee-name').value = '';
+        showScreen('home');
+    }
+
+    // 관리자 로그인
+    function managerLogin() {
+        const password = document.getElementById('manager-password').value;
+        const msgDiv = document.getElementById('manager-login-message');
+
+        if (password === MANAGER_PASSWORD) {
+            showScreen('manager-dashboard');
+        } else {
+            msgDiv.innerHTML = '<div class="message error">비밀번호가 틀렸습니다</div>';
+        }
+    }
+
+    // 관리자 대시보드 로드
+    function loadManagerDashboard() {
+        const pending = leaveRequests.filter(r => r.status === 'pending').length;
+        const approved = leaveRequests.filter(r => r.status === 'approved').length;
+        const rejected = leaveRequests.filter(r => r.status === 'rejected').length;
+
+        document.getElementById('pending-count').textContent = pending;
+        document.getElementById('approved-count').textContent = approved;
+        document.getElementById('rejected-count').textContent = rejected;
+
+        loadAllRequests();
+    }
+
+    // 전체 신청 목록 로드
+    function loadAllRequests() {
+        const listDiv = document.getElementById('all-requests');
+
+        if (leaveRequests.length === 0) {
+            listDiv.innerHTML = '<div class="empty-state"><div class="icon">📋</div>신청 내역이 없습니다</div>';
+            return;
+        }
+
+        // 대기중 먼저 표시
+        const sorted = [...leaveRequests].sort((a, b) => {
+            if (a.status === 'pending' && b.status !== 'pending') return -1;
+            if (a.status !== 'pending' && b.status === 'pending') return 1;
+            return 0;
+        });
+
+        listDiv.innerHTML = sorted.map(r => {
+            const statusClass = r.status;
+            const statusText = r.status === 'pending' ? '대기중' :
+                              r.status === 'approved' ? '승인' : '반려';
+            const dateText = r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`;
+
+            const actionButtons = r.status === 'pending' ? `
+                <div class="request-actions">
+                    <button class="btn btn-success btn-small" onclick="approveRequest('${r.id}')">승인</button>
+                    <button class="btn btn-danger btn-small" onclick="rejectRequest('${r.id}')">반려</button>
+                </div>
+            ` : '';
+
+            return `
+                <div class="request-item">
+                    <div class="request-header">
+                        <div>
+                            <span class="request-name">${r.name}</span>
+                            <span class="request-dept">${r.dept}</span>
+                        </div>
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="request-date">📅 ${dateText} (${r.days}일)</div>
+                    <div class="request-reason">💬 ${r.reason}</div>
+                    ${actionButtons}
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 승인
+    function approveRequest(requestId) {
+        const request = leaveRequests.find(r => r.id === requestId);
+        if (!request) return;
+
+        request.status = 'approved';
+
+        // 직원 사용 연차 업데이트
+        const employee = employees.find(e => e.id === request.employeeId);
+        if (employee) {
+            employee.usedLeave += request.days;
+        }
+
+        loadManagerDashboard();
+        alert('승인되었습니다!');
+    }
+
+    // 반려
+    function rejectRequest(requestId) {
+        const reason = prompt('반려 사유를 입력하세요:');
+        if (reason === null) return;
+
+        const request = leaveRequests.find(r => r.id === requestId);
+        if (!request) return;
+
+        request.status = 'rejected';
+        request.rejectReason = reason;
+
+        loadManagerDashboard();
+        alert('반려되었습니다.');
+    }
+
+    // 관리자 로그아웃
+    function managerLogout() {
+        document.getElementById('manager-password').value = '';
+        showScreen('home');
+    }
+
+    // 모달
+    function showModal(modalId) {
+        document.getElementById('modal-' + modalId).classList.add('active');
+
+        if (modalId === 'request-leave') {
+            // 오늘 날짜 기본값
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('leave-start-date').value = today;
+            document.getElementById('leave-end-date').value = today;
+            document.getElementById('leave-reason').value = '';
+        } else if (modalId === 'employee-list') {
+            loadEmployeeList();
+        }
+    }
+
+    function hideModal(modalId) {
+        document.getElementById('modal-' + modalId).classList.remove('active');
+    }
+
+    // 연차 타입 선택
+    function selectLeaveType(type, element) {
+        selectedLeaveType = type;
+        document.querySelectorAll('.leave-type-btn').forEach(btn => btn.classList.remove('active'));
+        element.classList.add('active');
+
+        // 반차면 종료일 숨김
+        document.getElementById('end-date-group').style.display = type === 'half' ? 'none' : 'block';
+    }
+
+    // 연차 신청
+    function submitLeaveRequest() {
+        const startDate = document.getElementById('leave-start-date').value;
+        const endDate = selectedLeaveType === 'half' ? startDate : document.getElementById('leave-end-date').value;
+        const reason = document.getElementById('leave-reason').value.trim();
+
+        if (!startDate || !reason) {
+            alert('날짜와 사유를 입력하세요');
+            return;
+        }
+
+        if (selectedLeaveType === 'full' && endDate < startDate) {
+            alert('종료일이 시작일보다 빠를 수 없습니다');
+            return;
+        }
+
+        // 일수 계산
+        let days = selectedLeaveType === 'half' ? 0.5 :
+            Math.ceil((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24)) + 1;
+
+        const remaining = currentEmployee.totalLeave - currentEmployee.usedLeave;
+        const pendingDays = leaveRequests
+            .filter(r => r.employeeId === currentEmployee.id && r.status === 'pending')
+            .reduce((sum, r) => sum + r.days, 0);
+
+        if (days > remaining - pendingDays) {
+            alert('남은 연차가 부족합니다');
+            return;
+        }
+
+        const newRequest = {
+            id: Date.now().toString(),
+            employeeId: currentEmployee.id,
+            dept: currentEmployee.dept,
+            name: currentEmployee.name,
+            type: selectedLeaveType,
+            startDate: startDate,
+            endDate: endDate,
+            days: days,
+            reason: reason,
+            status: 'pending'
+        };
+
+        leaveRequests.push(newRequest);
+        hideModal('request-leave');
+        loadEmployeeDashboard();
+        alert('연차 신청이 완료되었습니다!');
+    }
+
+    // 직원 목록 로드
+    function loadEmployeeList() {
+        const listDiv = document.getElementById('employee-leave-list');
+
+        listDiv.innerHTML = employees.map(e => {
+            const remaining = e.totalLeave - e.usedLeave;
+            return `
+                <div class="request-item">
+                    <div class="request-header">
+                        <div>
+                            <span class="request-name">${e.name}</span>
+                            <span class="request-dept">${e.dept}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:15px; margin-top:10px;">
+                        <span>총: ${e.totalLeave}일</span>
+                        <span>사용: ${e.usedLeave}일</span>
+                        <span style="color:#388e3c; font-weight:600;">남은: ${remaining}일</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 엔터키 이벤트
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('employee-name').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') employeeLogin();
+        });
+        document.getElementById('manager-password').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') managerLogin();
+        });
+    });
+</script>
+
+</body>
+</html>
