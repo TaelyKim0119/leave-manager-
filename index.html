@@ -452,6 +452,64 @@
             background: #f0f7ff;
             color: #4A90D9;
         }
+
+        /* 승인자 선택 */
+        .approver-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .approver-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .approver-item:hover {
+            background: #f5f5f5;
+        }
+
+        .approver-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        .approver-item .approver-info {
+            flex: 1;
+        }
+
+        .approver-item .approver-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .approver-item .approver-dept {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        /* 승인 상태 표시 */
+        .approval-status {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .approval-status .approved {
+            color: #388e3c;
+        }
+
+        .approval-status .waiting {
+            color: #f57c00;
+        }
     </style>
 </head>
 <body>
@@ -478,6 +536,7 @@
             <p style="text-align:center; color:#999; font-size:0.9rem;">
                 직원은 연차를 신청하고<br>관리자는 승인/반려합니다
             </p>
+            <button class="btn btn-secondary" style="margin-top:20px;" onclick="showModal('all-employee-leave')">👥 전체 연차 현황 보기</button>
         </div>
     </div>
 
@@ -631,15 +690,17 @@
         </div>
 
         <div class="input-group">
-            <label>사유</label>
-            <textarea id="leave-reason" placeholder="연차 사용 사유를 입력하세요"></textarea>
+            <label>승인자 선택 (여러 명 선택 가능)</label>
+            <div class="approver-list" id="approver-list">
+                <!-- 승인자 목록 -->
+            </div>
         </div>
 
         <button class="btn btn-primary" onclick="submitLeaveRequest()">신청하기</button>
     </div>
 </div>
 
-<!-- 직원 관리 모달 -->
+<!-- 직원 관리 모달 (관리자용) -->
 <div id="modal-employee-list" class="modal">
     <div class="modal-content">
         <div class="modal-header">
@@ -652,6 +713,19 @@
     </div>
 </div>
 
+<!-- 전체 연차 현황 모달 (누구나 볼 수 있음) -->
+<div id="modal-all-employee-leave" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>👥 전체 연차 현황</h3>
+            <button class="modal-close" onclick="hideModal('all-employee-leave')">&times;</button>
+        </div>
+        <div class="request-list" id="all-employee-leave-list">
+            <!-- 전체 직원 목록 -->
+        </div>
+    </div>
+</div>
+
 <script>
     // 데이터
     let employees = [
@@ -660,9 +734,16 @@
         { id: '3', dept: '기획팀', name: '이철수(테스트)', totalLeave: 15, usedLeave: 0 },
     ];
 
+    // 승인자 목록
+    let approvers = [
+        { id: 'a1', name: '김팀장', dept: '개발팀' },
+        { id: 'a2', name: '박부장', dept: '경영지원팀' },
+        { id: 'a3', name: '이대리', dept: '인사팀' },
+    ];
+
     let leaveRequests = [
-        { id: '1', employeeId: '1', dept: '개발팀', name: '홍길동(테스트)', type: 'full', startDate: '2026-02-25', endDate: '2026-02-26', days: 2, reason: '개인 사유', status: 'pending' },
-        { id: '2', employeeId: '2', dept: '디자인팀', name: '김영희(테스트)', type: 'half', startDate: '2026-02-28', endDate: '2026-02-28', days: 0.5, reason: '병원 방문', status: 'approved' },
+        { id: '1', employeeId: '1', dept: '개발팀', name: '홍길동(테스트)', type: 'full', startDate: '2026-02-25', endDate: '2026-02-26', days: 2, status: 'pending', approvers: ['a1', 'a2'], approvedBy: [] },
+        { id: '2', employeeId: '2', dept: '디자인팀', name: '김영희(테스트)', type: 'half', startDate: '2026-02-28', endDate: '2026-02-28', days: 0.5, status: 'approved', approvers: ['a1'], approvedBy: ['a1'] },
     ];
 
     let currentEmployee = null;
@@ -743,13 +824,20 @@
                               r.status === 'approved' ? '승인' : '반려';
             const dateText = r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`;
 
+            // 승인자 상태 표시
+            const approverStatus = (r.approvers || []).map(aId => {
+                const approver = approvers.find(a => a.id === aId);
+                const isApproved = (r.approvedBy || []).includes(aId);
+                return `<span class="${isApproved ? 'approved' : 'waiting'}">${approver ? approver.name : aId}${isApproved ? ' ✓' : ' (대기)'}</span>`;
+            }).join(', ');
+
             return `
                 <div class="request-item">
                     <div class="request-header">
                         <span class="request-date">${dateText} (${r.days}일)</span>
                         <span class="status-badge ${statusClass}">${statusText}</span>
                     </div>
-                    <div class="request-reason">${r.reason}</div>
+                    <div class="approval-status">승인자: ${approverStatus || '-'}</div>
                 </div>
             `;
         }).join('');
@@ -810,6 +898,13 @@
                               r.status === 'approved' ? '승인' : '반려';
             const dateText = r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`;
 
+            // 승인자 상태 표시
+            const approverStatus = (r.approvers || []).map(aId => {
+                const approver = approvers.find(a => a.id === aId);
+                const isApproved = (r.approvedBy || []).includes(aId);
+                return `<span class="${isApproved ? 'approved' : 'waiting'}">${approver ? approver.name : aId}${isApproved ? ' ✓' : ''}</span>`;
+            }).join(', ');
+
             const actionButtons = r.status === 'pending' ? `
                 <div class="request-actions">
                     <button class="btn btn-success btn-small" onclick="approveRequest('${r.id}')">승인</button>
@@ -827,7 +922,7 @@
                         <span class="status-badge ${statusClass}">${statusText}</span>
                     </div>
                     <div class="request-date">📅 ${dateText} (${r.days}일)</div>
-                    <div class="request-reason">💬 ${r.reason}</div>
+                    <div class="approval-status">승인자: ${approverStatus || '-'}</div>
                     ${actionButtons}
                 </div>
             `;
@@ -839,16 +934,49 @@
         const request = leaveRequests.find(r => r.id === requestId);
         if (!request) return;
 
-        request.status = 'approved';
+        // 아직 승인하지 않은 승인자 목록
+        const pendingApprovers = (request.approvers || []).filter(aId => !(request.approvedBy || []).includes(aId));
 
-        // 직원 사용 연차 업데이트
-        const employee = employees.find(e => e.id === request.employeeId);
-        if (employee) {
-            employee.usedLeave += request.days;
+        if (pendingApprovers.length === 0) {
+            alert('이미 모든 승인자가 승인했습니다.');
+            return;
+        }
+
+        // 승인자 선택
+        const approverOptions = pendingApprovers.map((aId, idx) => {
+            const approver = approvers.find(a => a.id === aId);
+            return `${idx + 1}. ${approver ? approver.name + ' (' + approver.dept + ')' : aId}`;
+        }).join('\n');
+
+        const selection = prompt(`승인자를 선택하세요:\n${approverOptions}\n\n번호 입력:`);
+        if (selection === null) return;
+
+        const selectedIdx = parseInt(selection) - 1;
+        if (isNaN(selectedIdx) || selectedIdx < 0 || selectedIdx >= pendingApprovers.length) {
+            alert('올바른 번호를 입력하세요.');
+            return;
+        }
+
+        const selectedApproverId = pendingApprovers[selectedIdx];
+        request.approvedBy = request.approvedBy || [];
+        request.approvedBy.push(selectedApproverId);
+
+        // 모든 승인자가 승인했는지 확인
+        if (request.approvedBy.length >= request.approvers.length) {
+            request.status = 'approved';
+
+            // 직원 사용 연차 업데이트
+            const employee = employees.find(e => e.id === request.employeeId);
+            if (employee) {
+                employee.usedLeave += request.days;
+            }
+            alert('모든 승인자가 승인하여 최종 승인되었습니다!');
+        } else {
+            const remaining = request.approvers.length - request.approvedBy.length;
+            alert(`승인 완료! 남은 승인자: ${remaining}명`);
         }
 
         loadManagerDashboard();
-        alert('승인되었습니다!');
     }
 
     // 반려
@@ -881,9 +1009,12 @@
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('leave-start-date').value = today;
             document.getElementById('leave-end-date').value = today;
-            document.getElementById('leave-reason').value = '';
+            // 승인자 목록 렌더링
+            loadApproverList();
         } else if (modalId === 'employee-list') {
             loadEmployeeList();
+        } else if (modalId === 'all-employee-leave') {
+            loadAllEmployeeLeave();
         }
     }
 
@@ -901,14 +1032,39 @@
         document.getElementById('end-date-group').style.display = type === 'half' ? 'none' : 'block';
     }
 
+    // 승인자 목록 렌더링
+    function loadApproverList() {
+        const listDiv = document.getElementById('approver-list');
+        listDiv.innerHTML = approvers.map(a => `
+            <label class="approver-item">
+                <input type="checkbox" value="${a.id}" id="approver-${a.id}">
+                <div class="approver-info">
+                    <div class="approver-name">${a.name}</div>
+                    <div class="approver-dept">${a.dept}</div>
+                </div>
+            </label>
+        `).join('');
+    }
+
+    // 선택된 승인자 가져오기
+    function getSelectedApprovers() {
+        const checkboxes = document.querySelectorAll('#approver-list input[type="checkbox"]:checked');
+        return Array.from(checkboxes).map(cb => cb.value);
+    }
+
     // 연차 신청
     function submitLeaveRequest() {
         const startDate = document.getElementById('leave-start-date').value;
         const endDate = selectedLeaveType === 'half' ? startDate : document.getElementById('leave-end-date').value;
-        const reason = document.getElementById('leave-reason').value.trim();
+        const selectedApprovers = getSelectedApprovers();
 
-        if (!startDate || !reason) {
-            alert('날짜와 사유를 입력하세요');
+        if (!startDate) {
+            alert('날짜를 입력하세요');
+            return;
+        }
+
+        if (selectedApprovers.length === 0) {
+            alert('승인자를 1명 이상 선택하세요');
             return;
         }
 
@@ -940,8 +1096,9 @@
             startDate: startDate,
             endDate: endDate,
             days: days,
-            reason: reason,
-            status: 'pending'
+            status: 'pending',
+            approvers: selectedApprovers,
+            approvedBy: []
         };
 
         leaveRequests.push(newRequest);
@@ -950,7 +1107,7 @@
         alert('연차 신청이 완료되었습니다!');
     }
 
-    // 직원 목록 로드
+    // 직원 목록 로드 (관리자용)
     function loadEmployeeList() {
         const listDiv = document.getElementById('employee-leave-list');
 
@@ -968,6 +1125,31 @@
                         <span>총: ${e.totalLeave}일</span>
                         <span>사용: ${e.usedLeave}일</span>
                         <span style="color:#388e3c; font-weight:600;">남은: ${remaining}일</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 전체 연차 현황 로드 (누구나 볼 수 있음)
+    function loadAllEmployeeLeave() {
+        const listDiv = document.getElementById('all-employee-leave-list');
+
+        if (employees.length === 0) {
+            listDiv.innerHTML = '<div class="empty-state"><div class="icon">👥</div>등록된 직원이 없습니다</div>';
+            return;
+        }
+
+        listDiv.innerHTML = employees.map(e => {
+            const remaining = e.totalLeave - e.usedLeave;
+            return `
+                <div class="request-item">
+                    <div class="request-header">
+                        <div>
+                            <span class="request-name">${e.name}</span>
+                            <span class="request-dept">${e.dept}</span>
+                        </div>
+                        <span style="color:#388e3c; font-weight:700; font-size:1.1rem;">${remaining}일</span>
                     </div>
                 </div>
             `;
